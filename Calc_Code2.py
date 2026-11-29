@@ -2,24 +2,29 @@
 MyCategories = []
 file_db = "file_database.txt"
 #add predictions for projected amounts
+#debt system
 #search inside of file_database for duplicate info
 class Calculator:
 
     def __init__(self):
         self.user_income = int(input("What is your current income? "))
         self.budget = self.user_income
-        with open(file_db, "w") as f:
-            f.write("")
         try:
-            with open(file_db, "r") as f:
+            with open(file_db, "a+") as f:
                 user_info = f"User Income ={self.user_income}, Budget ={self.budget}\n"
+                f.seek(0)
                 if user_info in f.readlines():
                         print("Data already exists")
                         f.close()
                         self.display_income()
                         new_input = input("Would you like to overwrite it? (y/n): ")
                         if new_input == "y":
-                            pass
+                            with open(file_db, "w") as f:
+                                f.writelines("")
+                                f.close()
+                            with open(file_db, "a") as f:
+                                f.write(f"{user_info}\n")
+                                f.close()
                         if new_input == "n":
                             return
 
@@ -106,7 +111,18 @@ class Category:
         self.budget = int(input("Please enter the starting budget: "))
         self.weight = int(input("Please enter the weight in percent: "))
     def remove_category(self):
-        pass
+        rem_category = input("Please enter a category to remove: ")
+        found = None
+        for cat in MyCategories:
+            if cat.category == rem_category:
+                found = cat
+                break
+        if found:
+            Calc.budget = Calc.budget + found.budget
+            MyCategories.remove(found)
+            print("Category removed")
+        else:
+            print("Category not found")
     def display_categories(self):
         print(self.category)
         print(self.budget)
@@ -119,11 +135,14 @@ class Category:
                 break
         if found:
             new_weight = int(input("Enter new weight in percent: "))
-            total = sum(cat.weight for cat in MyCategories) - self.weight + new_weight
+            total = sum(cat.weight for cat in MyCategories) - found.weight + new_weight
             if total > 100:
                 print("Cannot add weight---exceeds total income")
             else:
-                self.weight = new_weight
+                found.weight = new_weight
+                percent = found.weight / 100
+                found.budget = Calc.user_income * percent
+                print("Category updated")
         else:
             print("Category not found")
 
@@ -138,8 +157,9 @@ while (1):
     print("3. Subtract from a category")
     print("4. Display categories")
     print("5. Update weights for budget categories")
-    print("6. Display remaining income")
-    print("7. Update Income")
+    print("6. Remove a category")
+    print("7. Display remaining income")
+    print("8. Update Income")
     print("0. Exit")
     choice = input("Enter your choice: ")
     if choice == "1":
@@ -154,26 +174,22 @@ while (1):
             category.budget = category.budget + Calc.user_income * percent
             Calc.budget = Calc.budget - Calc.user_income * percent
     if choice == "2":
-        Calc.calc_add()
-    if choice == "3":
-        category = input("What category should be edited?")
         for category in MyCategories:
-            category.calc_subtract()
+            Calc.calc_add()
+    if choice == "3":
+        for category in MyCategories:
+            Calc.calc_subtract()
     if choice == "4":
         for category in MyCategories:
             category.display_categories()
     if choice == "5":
-        for category in MyCategories:
             category.update_weights()
-            total_weight = sum(cat.weight for cat in MyCategories) + category.weight
-            if total_weight > 100:
-                print("Cannot add category---exceeds total income")
-            else:
-                percent = category.weight/100
-                category.budget = category.budget + Calc.user_income * percent
     if choice == "6":
-        Calc.display_income()
+        for category in MyCategories:
+            category.remove_category()
     if choice == "7":
+        Calc.display_income()
+    if choice == "8":
         Calc.new_income()
     if choice == "0":
         exit()
